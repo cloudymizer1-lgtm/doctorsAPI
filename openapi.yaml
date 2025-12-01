@@ -1,0 +1,327 @@
+openapi: 3.0.3
+info:
+  title: Doctor Reviews API
+  version: 1.0.0
+
+servers:
+  - url: http://127.0.0.1:8000/api
+
+paths:
+  /doctors/:
+    get:
+      summary: List doctors
+      parameters:
+        - in: query
+          name: page
+          schema:
+            type: integer
+            minimum: 1
+        - in: query
+          name: page_size
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+        - in: query
+          name: search
+          schema:
+            type: string
+          description: "Search by ^first_name, ^last_name, specialty"
+        - in: query
+          name: ordering
+          schema:
+            type: string
+          description: "Sortable fields: first_name, last_name, created_at. Example: -created_at,last_name"
+        - in: query
+          name: first_name
+          schema:
+            type: string
+        - in: query
+          name: last_name
+          schema:
+            type: string
+        - in: query
+          name: specialty
+          schema:
+            type: string
+      responses:
+        "200":
+          description: OK
+    post:
+      summary: Create doctor
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/DoctorCreate"
+      responses:
+        "201":
+          description: Created
+        "400":
+          description: Bad Request
+
+  /doctors/{id}/:
+    get:
+      summary: Retrieve doctor
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Doctor"
+        "404":
+          description: Not Found
+    patch:
+      summary: Update doctor (partial)
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/DoctorCreate"
+      responses:
+        "200":
+          description: OK
+        "400":
+          description: Bad Request
+    delete:
+      summary: Delete doctor
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: integer
+      responses:
+        "204":
+          description: No Content
+
+  /doctors/recent-doctors/:
+    get:
+      summary: Recent doctors
+      responses:
+        "200":
+          description: OK
+
+  /doctors/{doctor_id}/reviews/:
+    get:
+      summary: List reviews for a doctor
+      parameters:
+        - in: path
+          name: doctor_id
+          required: true
+          schema:
+            type: integer
+        - in: query
+          name: page
+          schema:
+            type: integer
+            minimum: 1
+        - in: query
+          name: page_size
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+        - in: query
+          name: search
+          schema:
+            type: string
+          description: "Search by author_name, text"
+        - in: query
+          name: ordering
+          schema:
+            type: string
+          description: "Sortable fields: created_at, rating. Example: -created_at,rating"
+        - in: query
+          name: rating
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 5
+        - in: query
+          name: author__username
+          schema:
+            type: string
+      responses:
+        "200":
+          description: OK
+    post:
+      summary: Create review for a doctor
+      parameters:
+        - in: path
+          name: doctor_id
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ReviewCreate"
+      responses:
+        "201":
+          description: Created
+        "400":
+          description: Bad Request
+
+  /doctors/{doctor_id}/reviews/{id}/:
+    get:
+      summary: Get review
+      parameters:
+        - in: path
+          name: doctor_id
+          required: true
+          schema:
+            type: integer
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Review"
+        "404":
+          description: Not Found
+    patch:
+      summary: Update review (partial)
+      parameters:
+        - in: path
+          name: doctor_id
+          required: true
+          schema:
+            type: integer
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ReviewUpdate"
+      responses:
+        "200":
+          description: OK
+        "400":
+          description: Bad Request
+    delete:
+      summary: Delete review
+      parameters:
+        - in: path
+          name: doctor_id
+          required: true
+          schema:
+            type: integer
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: integer
+      responses:
+        "204":
+          description: No Content
+
+components:
+  schemas:
+    Doctor:
+      type: object
+      properties:
+        id:
+          type: integer
+        first_name:
+          type: string
+        last_name:
+          type: string
+        specialty:
+          type: string
+          nullable: true
+        created_at:
+          type: string
+          format: date-time
+        review_count:
+          type: integer
+        average_rating:
+          type: number
+          format: float
+    DoctorCreate:
+      type: object
+      required:
+        - first_name
+        - last_name
+      properties:
+        first_name:
+          type: string
+        last_name:
+          type: string
+        specialty:
+          type: string
+    Review:
+      type: object
+      properties:
+        id:
+          type: integer
+        doctor:
+          type: string
+          nullable: true
+          description: "StringRelatedField (read)"
+        author_name:
+          type: string
+        rating:
+          type: integer
+          minimum: 1
+          maximum: 5
+        text:
+          type: string
+        created_at:
+          type: string
+          format: date-time
+    ReviewCreate:
+      type: object
+      required:
+        - rating
+      properties:
+        doctor_id:
+          type: integer
+          description: "PrimaryKeyRelatedField (write)"
+        author_name:
+          type: string
+        rating:
+          type: integer
+          minimum: 1
+          maximum: 5
+        text:
+          type: string
+    ReviewUpdate:
+      type: object
+      properties:
+        author_name:
+          type: string
+        rating:
+          type: integer
+          minimum: 1
+          maximum: 5
+        text:
+          type: string
